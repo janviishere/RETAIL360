@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Retail360 — Operations & Merchandising Intelligence Platform</title>
+  <meta name="description" content="Enterprise retail analytics portal providing sales trends, product portfolio performance, customer retention cohorts, and SQL analytical modeling." />
+  <link rel="stylesheet" href="index.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="data/dataset.js"></script>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- ─── SIDEBAR ─────────────────────────────────────── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <a class="logo-mark" href="#">
+        <div class="logo-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="20" x2="12" y2="10"></line>
+            <line x1="18" y1="20" x2="18" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="16"></line>
+          </svg>
+        </div>
+        <div class="logo-text">
+          <span class="logo-name">Retail360</span>
+          <span class="logo-tagline">Operations Intelligence</span>
+        </div>
+      </a>
+    </div>
+
+    <div class="sidebar-nav">
+      <div class="nav-section-title">Operations</div>
+      <a class="nav-item active" data-page="dashboard" href="#">
+        <span class="nav-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+        </span>
+        <span>Executive Overview</span>
+      </a>
+
+      <div class="nav-section-title">Performance & Sales</div>
+      <a class="nav-item" data-page="sales" href="#">
+        <span class="nav-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+        </span>
+        <span>Revenue & Margins</span>
+      </a>
+      <a class="nav-item" data-page="products" href="#">
+        <span class="nav-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+        </span>
+        <span>Merchandise & ABC</span>
+      </a>
+      <a class="nav-item" data-page="geography" href="#">
+        <span class="nav-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg>
+        </span>
+        <span>Territory Benchmarks</span>
+      </a>
+
+      <div class="nav-section-title">Strategic Insights</div>
+      <a class="nav-item" data-page="customers" href="#">
+        <span class="nav-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+        </span>
+        <span>Customer Segmentation</span>
+        <span class="nav-badge">RFM Model</span>
+      </a>
+      <a class="nav-item" data-page="forecasting" href="#">
+        <span class="nav-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
+        </span>
+        <span>Demand Projections</span>
+        <span class="nav-badge badge-neutral">Predictive</span>
+      </a>
+
+      <div class="nav-section-title">Data Engineering</div>
+      <a class="nav-item" data-page="sql" href="#">
+        <span class="nav-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
+        </span>
+        <span>SQL Query Workbench</span>
+        <span class="nav-badge badge-neutral">25 Queries</span>
+      </a>
+    </div>
+
+    <!-- Humanized Analyst Profile in Sidebar Footer -->
+    <div class="sidebar-footer">
+      <div class="analyst-profile">
+        <div class="analyst-avatar">AM</div>
+        <div class="analyst-meta">
+          <div class="analyst-name">Alex Morgan</div>
+          <div class="analyst-role">Lead Operations Analyst</div>
+        </div>
+      </div>
+      <div class="system-status">
+        <span class="status-dot"></span>
+        <span>Warehouse • PostgreSQL 16</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ─── MAIN CONTENT ─────────────────────────────────── -->
+  <main class="main-content">
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="header-left">
+        <div>
+          <h1 class="page-title" id="pageTitle">Executive Overview</h1>
+          <p class="page-subtitle" id="pageSubtitle">North America Omnichannel Retail • Corporate Performance Division</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="fiscal-period-selector">
+          <span class="period-label">Fiscal Scope:</span>
+          <div class="year-filter">
+            <button class="year-btn active" data-year="all">All (4Y)</button>
+            <button class="year-btn" data-year="2023">FY2023</button>
+            <button class="year-btn" data-year="2022">FY2022</button>
+            <button class="year-btn" data-year="2021">FY2021</button>
+            <button class="year-btn" data-year="2020">FY2020</button>
+          </div>
+        </div>
+        <div class="live-indicator">
+          <span class="live-dot"></span>
+          <span>Warehouse Sync: Active</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Page content rendered here -->
+    <div class="page-content" id="pageContent"></div>
+  </main>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

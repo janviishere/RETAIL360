@@ -207,4 +207,11 @@ The platform uses a **corporate light design system** built entirely in CSS cust
 └──────────────────────┘  └──────────────────────┘  └──────────────────────┘
 ```
 
+<img width="1600" height="774" alt="image" src="https://github.com/user-attachments/assets/7a952bad-6fe7-4af3-bfa9-ae176e6d7309" />
+<img width="1588" height="922" alt="image" src="https://github.com/user-attachments/assets/97d0342d-f184-4b02-9485-6c439c89412d" />
+<img width="1593" height="920" alt="image" src="https://github.com/user-attachments/assets/554a44b0-3724-4f13-ba74-0bf5ead39513" />
+<img width="1582" height="917" alt="image" src="https://github.com/user-attachments/assets/04e8b3f7-4d32-4b80-bf75-3175c826693f" />
+
+
+
 </div>

@@ -145,62 +145,6 @@ Switch between **All (4Y)**, **FY2023**, **FY2022**, **FY2021**, and **FY2020** 
 └── FY2020 (2,194) · FY2021 (2,400) · FY2022 (2,600) · FY2023 (2,800)
 ```
 
----
-
-## 🚀 Quick Start
-
-### Option 1 — Open Directly (Instant)
-
-```powershell
-# Windows
-Start-Process "C:\Projects\Retail360\index.html"
-```
-
-### Option 2 — Local HTTP Server
-
-```bash
-# Using Python
-python -m http.server 3000
-
-# Using Node.js
-npx serve .
-```
-
-Then visit `http://localhost:3000`
-
----
-
-## 🌐 Deploy to GitHub Pages
-
-### Automated (Recommended)
-
-This repository includes a pre-configured GitHub Actions workflow at [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) that **auto-deploys on every push to `main`**.
-
-**Steps to deploy:**
-1. Create the repository on GitHub: [`github.com/new`](https://github.com/new) → name it `RETAIL360`
-2. Enable GitHub Pages in **Settings → Pages → Source: GitHub Actions**
-3. Run the included one-click script:
-
-```cmd
-push_to_github.bat
-```
-
-4. Your site will be live at:
-
-```
-https://janviishere.github.io/RETAIL360/
-```
-
-### Manual Deploy
-
-```bash
-git remote add origin https://github.com/janviishere/RETAIL360.git
-git branch -M main
-git push -u origin main
-```
-
----
-
 ## 📁 Project Structure
 
 ```
@@ -262,43 +206,5 @@ The platform uses a **corporate light design system** built entirely in CSS cust
 │  South  $1.77M  21%  │  │  CI   ±12%           │  │  Copy SQL / CSV      │
 └──────────────────────┘  └──────────────────────┘  └──────────────────────┘
 ```
-
----
-
-## 🤝 Contributing
-
-Contributions, bug reports, and feature suggestions are welcome!
-
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feat/your-feature-name`
-3. Commit your changes: `git commit -m "feat: add your feature"`
-4. Push to the branch: `git push origin feat/your-feature-name`
-5. Open a Pull Request
-
----
-
-## 👩‍💻 Author
-
-**Janvi Gupta**
-
-- 🐙 GitHub: [@janviishere](https://github.com/janviishere)
-- 📧 Email: [janvigupta7000@gmail.com](mailto:janvigupta7000@gmail.com)
-- 🌐 Portfolio: [janviishere.github.io](https://janviishere.github.io)
-
----
-
-## 📄 License
-
-This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
-
-Free for educational and commercial use. Attribution appreciated! 🙏
-
----
-
-<div align="center">
-
-**Built with ❤️ using Vanilla JavaScript · Chart.js · Pure CSS**
-
-⭐ Star this repo if you found it useful!
 
 </div>

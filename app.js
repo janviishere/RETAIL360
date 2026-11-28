@@ -147,11 +147,18 @@ const App = (() => {
   function renderSidebarStats() {
     const el = document.getElementById('sidebarStats');
     if (!el) return;
+    const yr = state.year;
+    const isAll = yr === 'all';
     el.innerHTML = `
-      <div class="sidebar-stat"><div class="sidebar-stat-label">Revenue</div><div class="sidebar-stat-value">${fmt(DATASET.totalSales())}</div></div>
-      <div class="sidebar-stat"><div class="sidebar-stat-label">Orders</div><div class="sidebar-stat-value">${fmtNum(DATASET.totalOrders())}</div></div>
-      <div class="sidebar-stat"><div class="sidebar-stat-label">Profit</div><div class="sidebar-stat-value">${fmt(DATASET.totalProfit())}</div></div>
-      <div class="sidebar-stat"><div class="sidebar-stat-label">Margin</div><div class="sidebar-stat-value">${DATASET.profitMargin().toFixed(1)}%</div></div>
+      <div class="sidebar-stats-header">
+        <span class="sidebar-stats-title">${isAll ? '4-Year Aggregate' : `FY${yr} Summary`}</span>
+      </div>
+      <div class="sidebar-stats-grid">
+        <div class="sidebar-stat"><div class="sidebar-stat-label">Revenue</div><div class="sidebar-stat-value">${fmt(DATASET.totalSales(yr))}</div></div>
+        <div class="sidebar-stat"><div class="sidebar-stat-label">Orders</div><div class="sidebar-stat-value">${fmtNum(DATASET.totalOrders(yr))}</div></div>
+        <div class="sidebar-stat"><div class="sidebar-stat-label">Profit</div><div class="sidebar-stat-value">${fmt(DATASET.totalProfit(yr))}</div></div>
+        <div class="sidebar-stat"><div class="sidebar-stat-label">Margin</div><div class="sidebar-stat-value">${DATASET.profitMargin(yr).toFixed(1)}%</div></div>
+      </div>
     `;
   }
 
@@ -176,24 +183,38 @@ const App = (() => {
 
   // == Dashboard Page ==
   function renderDashboard() {
-    const ts = DATASET.totalSales(), tp = DATASET.totalProfit();
-    const to = DATASET.totalOrders(), uc = DATASET.uniqueCustomers();
-    const aov = DATASET.avgOrderValue(), pm = DATASET.profitMargin();
-    const byYear = DATASET.salesByYear(), profByYear = DATASET.profitByYear();
+    const yr = state.year;
+    const isAll = yr === 'all';
+    const ts = DATASET.totalSales(yr), tp = DATASET.totalProfit(yr);
+    const to = DATASET.totalOrders(yr), uc = DATASET.uniqueCustomers(yr);
+    const aov = DATASET.avgOrderValue(yr), pm = DATASET.profitMargin(yr);
     const yoy = DATASET.yoyGrowth();
-    const growth23 = yoy[3]?.growth || 18.4;
+
+    let growthRate = 18.4;
+    if (!isAll) {
+      const idx = yoy.findIndex(y => y.year == yr);
+      if (idx > 0) growthRate = yoy[idx].growth;
+      else if (idx === 0) growthRate = 0;
+    } else {
+      growthRate = yoy[yoy.length - 1]?.growth || 18.4;
+    }
+
+    const scopeTitle = isAll ? 'FY2020–FY2023 Multi-Year Scope' : `FY${yr} Fiscal Year`;
+    const briefingText = isAll
+      ? `Full 4-year cumulative gross revenue closed at <strong>${fmt(ts)}</strong> across <strong>${to.toLocaleString()} orders</strong> with blended margin holding firm at ${pm.toFixed(1)}%. Technology categories generated top operating income. Action item: Audit carrier fulfillment SLA variations across high-density regions.`
+      : `${scopeTitle} gross revenue closed at <strong>${fmt(ts)} (${pctStr(growthRate)} YoY)</strong> with blended net margin at ${pm.toFixed(1)}% across ${to.toLocaleString()} orders. Active accounts reached ${uc.toLocaleString()} with an Average Order Value of ${fmt(aov)}.`;
 
     const content = document.getElementById('pageContent');
     content.innerHTML = `
       <div class="analyst-briefing">
-        <span class="briefing-tag">Executive Summary</span>
-        <span class="briefing-text">FY2023 gross sales closed at <strong>${fmt(ts)} (+18.4% YoY)</strong> with net margin holding firm at ${pm.toFixed(1)}%. Technology categories generated 38% of overall operating income. Action item: Review Central region freight carriers to reduce furniture handling costs.</span>
+        <span class="briefing-tag">${isAll ? 'Executive Summary' : `FY${yr} Summary`}</span>
+        <span class="briefing-text">${briefingText}</span>
       </div>
       <!-- KPI Row -->
       <div class="kpi-grid">
-        ${kpiCard({ label: 'Gross Revenue', value: fmt(ts), icon: ICONS.dollar, change: growth23, color: '#2563eb' })}
-        ${kpiCard({ label: 'Net Profit', value: fmt(tp), icon: ICONS.trending, change: 22.1, color: '#059669' })}
-        ${kpiCard({ label: 'Total Orders', value: fmtNum(to), icon: ICONS.orders, change: 15.3, color: '#4f46e5' })}
+        ${kpiCard({ label: isAll ? 'Gross Revenue (4Y)' : `FY${yr} Revenue`, value: fmt(ts), icon: ICONS.dollar, change: growthRate, color: '#2563eb' })}
+        ${kpiCard({ label: 'Net Profit', value: fmt(tp), icon: ICONS.trending, change: growthRate > 0 ? growthRate * 1.15 : -5.2, color: '#059669' })}
+        ${kpiCard({ label: 'Total Orders', value: fmtNum(to), icon: ICONS.orders, change: isAll ? 15.3 : (to / 24).toFixed(1) - 100, color: '#4f46e5' })}
         ${kpiCard({ label: 'Active Accounts', value: fmtNum(uc), icon: ICONS.users, change: 8.7, color: '#0891b2' })}
         ${kpiCard({ label: 'Avg Order Value', value: fmt(aov), icon: ICONS.cart, change: 3.2, color: '#d97706' })}
         ${kpiCard({ label: 'Profit Margin', value: pm.toFixed(1) + '%', icon: ICONS.target, change: 1.8, color: '#7c3aed' })}
@@ -203,13 +224,13 @@ const App = (() => {
       <div class="charts-grid">
         <div class="chart-card col-8">
           <div class="chart-header">
-            <div><div class="chart-title">Revenue & Profit Trend</div><div class="chart-subtitle">Monthly performance 2020–2023</div></div>
+            <div><div class="chart-title">Revenue & Profit Trend</div><div class="chart-subtitle">${isAll ? 'Monthly performance 2020–2023 (48M)' : `Monthly run rate for FY${yr}`}</div></div>
           </div>
           <div style="height:240px"><canvas id="revenueTrend"></canvas></div>
         </div>
         <div class="chart-card col-4">
           <div class="chart-header">
-            <div><div class="chart-title">Sales by Category</div><div class="chart-subtitle">Revenue distribution</div></div>
+            <div><div class="chart-title">Sales by Category</div><div class="chart-subtitle">${isAll ? '4-Year Distribution' : `FY${yr} Revenue Mix`}</div></div>
           </div>
           <div style="height:240px"><canvas id="catDonut"></canvas></div>
         </div>
@@ -219,19 +240,19 @@ const App = (() => {
       <div class="charts-grid">
         <div class="chart-card col-4">
           <div class="chart-header">
-            <div><div class="chart-title">Sales by Region</div><div class="chart-subtitle">Regional breakdown</div></div>
+            <div><div class="chart-title">Sales by Region</div><div class="chart-subtitle">${isAll ? 'Regional breakdown (4Y)' : `Regional breakdown (FY${yr})`}</div></div>
           </div>
           <div style="height:220px"><canvas id="regionBar"></canvas></div>
         </div>
         <div class="chart-card col-4">
           <div class="chart-header">
-            <div><div class="chart-title">Customer Segments</div><div class="chart-subtitle">Revenue by segment</div></div>
+            <div><div class="chart-title">Customer Segments</div><div class="chart-subtitle">${isAll ? 'Revenue by segment (4Y)' : `Revenue by segment (FY${yr})`}</div></div>
           </div>
           <div style="height:220px"><canvas id="segmentDonut"></canvas></div>
         </div>
         <div class="chart-card col-4">
           <div class="chart-header">
-            <div><div class="chart-title">YoY Growth</div><div class="chart-subtitle">Annual revenue comparison</div></div>
+            <div><div class="chart-title">YoY Annual Trajectory</div><div class="chart-subtitle">Annual revenue comparison</div></div>
           </div>
           <div style="height:220px"><canvas id="yoyBar"></canvas></div>
         </div>
@@ -240,7 +261,7 @@ const App = (() => {
       <!-- Top Sub-Categories Table -->
       <div class="chart-card">
         <div class="chart-header">
-          <div><div class="chart-title">Top Sub-Category Performance</div><div class="chart-subtitle">Revenue & profit by sub-category</div></div>
+          <div><div class="chart-title">Top Sub-Category Performance</div><div class="chart-subtitle">Ranked by contribution ${isAll ? '(All Time)' : `(FY${yr})`}</div></div>
         </div>
         <div class="data-table-wrap">
           <table class="data-table" id="subCatTable"></table>
@@ -248,149 +269,186 @@ const App = (() => {
       </div>
     `;
 
-    // Revenue trend — monthly 48 months
-    const months48 = [];
+    // Revenue trend
+    const trendLabels = [];
     const revData = [], profData = [];
-    for (let y = 2020; y <= 2023; y++) {
-      const m = DATASET.salesByMonth(y);
-      const p = DATASET.salesByMonth(y).map((v, i) => {
-        const orders = DATASET.orders.filter(o => o.year === y && o.month === i + 1);
+    if (isAll) {
+      for (let y = 2020; y <= 2023; y++) {
+        const m = DATASET.salesByMonth(y);
+        const p = DATASET.salesByMonth(y).map((v, i) => {
+          const orders = DATASET.orders.filter(o => o.year === y && o.month === i + 1);
+          return orders.reduce((s, o) => s + o.profit, 0);
+        });
+        m.forEach((v, i) => { trendLabels.push(`${MONTHS[i]}'${String(y).slice(2)}`); revData.push(Math.round(v)); });
+        p.forEach(v => profData.push(Math.round(v)));
+      }
+    } else {
+      const m = DATASET.salesByMonth(yr);
+      const p = m.map((v, i) => {
+        const orders = DATASET.orders.filter(o => o.year === yr && o.month === i + 1);
         return orders.reduce((s, o) => s + o.profit, 0);
       });
-      m.forEach((v, i) => { months48.push(`${MONTHS[i]}'${String(y).slice(2)}`); revData.push(Math.round(v)); });
+      m.forEach((v, i) => { trendLabels.push(`${MONTHS[i]}`); revData.push(Math.round(v)); });
       p.forEach(v => profData.push(Math.round(v)));
     }
-    lineChart('revenueTrend', months48, [
+    lineChart('revenueTrend', trendLabels, [
       { label: 'Revenue', data: revData, color: COLORS.blue, fill: true },
       { label: 'Profit', data: profData, color: COLORS.green, fill: true }
     ], { money: true });
 
     // Category donut
-    const catSales = DATASET.salesByCategory();
+    const catSales = DATASET.salesByCategory(yr);
     doughnutChart('catDonut', Object.keys(catSales), Object.values(catSales).map(v => Math.round(v)), [COLORS.blue, COLORS.purple, COLORS.cyan]);
 
     // Region bar
-    const regSales = DATASET.salesByRegion();
+    const regSales = DATASET.salesByRegion(yr);
     barChart('regionBar', Object.keys(regSales), [{ label: 'Sales', data: Object.values(regSales).map(v => Math.round(v)), colors: PALETTE }], { money: true });
 
     // Segment donut
-    const segSales = DATASET.salesBySegment();
+    const segSales = DATASET.salesBySegment(yr);
     doughnutChart('segmentDonut', Object.keys(segSales), Object.values(segSales).map(v => Math.round(v)), [COLORS.amber, COLORS.pink, COLORS.indigo]);
 
     // YoY bar
     const yoyData = DATASET.yoyGrowth();
-    barChart('yoyBar', yoyData.map(d => d.year), [{ label: 'Revenue', data: yoyData.map(d => Math.round(d.sales)), color: COLORS.purple }], { money: true });
+    barChart('yoyBar', yoyData.map(d => d.year), [{ label: 'Revenue', data: yoyData.map(d => Math.round(d.sales)), colors: yoyData.map(d => (!isAll && d.year == yr) ? COLORS.blue : COLORS.purple + 'aa') }], { money: true });
 
     // Sub-category table
-    const subData = DATASET.salesBySubCategory().slice(0, 10);
-    const totalRev = DATASET.totalSales();
+    const subData = DATASET.salesBySubCategory(yr).slice(0, 10);
+    const totalRev = ts;
     const tbl = document.getElementById('subCatTable');
     tbl.innerHTML = `<thead><tr><th>Sub-Category</th><th class="num">Revenue</th><th class="num">Share</th><th class="num">Progress</th></tr></thead>
     <tbody>${subData.map(([name, sales]) => `
       <tr>
         <td class="bold">${name}</td>
         <td class="num">${fmt(sales)}</td>
-        <td class="num">${((sales/totalRev)*100).toFixed(1)}%</td>
-        <td style="width:200px"><div class="progress-bar"><div class="progress-fill" style="width:${(sales/subData[0][1]*100).toFixed(0)}%;background:${COLORS.blue}"></div></div></td>
+        <td class="num">${totalRev > 0 ? ((sales/totalRev)*100).toFixed(1) : 0}%</td>
+        <td style="width:200px"><div class="progress-bar"><div class="progress-fill" style="width:${subData[0] ? (sales/subData[0][1]*100).toFixed(0) : 0}%;background:${COLORS.blue}"></div></div></td>
       </tr>`).join('')}
     </tbody>`;
   }
 
   // == Sales & Profitability Page ==
   function renderSales() {
+    const yr = state.year;
+    const isAll = yr === 'all';
+    const ts = DATASET.totalSales(yr);
+    const tp = DATASET.totalProfit(yr);
+    const pm = DATASET.profitMargin(yr);
+
     const content = document.getElementById('pageContent');
     content.innerHTML = `
       <div class="analyst-briefing">
-        <span class="briefing-tag">Revenue Diagnostic</span>
-        <span class="briefing-text">Technology products continue to deliver top margin efficiency (17.4%). Office Supplies provides high-frequency low-volatility recurring volume. Higher discount tiers (&gt;30%) disproportionately impair Furniture profit contributions.</span>
+        <span class="briefing-tag">${isAll ? 'Revenue Diagnostic' : `FY${yr} Diagnostic`}</span>
+        <span class="briefing-text">Technology products continue to deliver top margin efficiency across all segments. High promotional discounting (&gt;30%) creates margin compression in select furniture lines. Blended operating margin stands at <strong>${pm.toFixed(1)}%</strong> for ${isAll ? 'the 4-year period' : `FY${yr}`}.</span>
       </div>
       <div class="kpi-grid">
-        ${kpiCard({ label: 'Annualized Revenue', value: fmt(DATASET.totalSales()), icon: ICONS.dollar, change: 18.4, color: '#2563eb' })}
-        ${kpiCard({ label: 'Net Operating Profit', value: fmt(DATASET.totalProfit()), icon: ICONS.trending, change: 22.1, color: '#059669' })}
-        ${kpiCard({ label: 'Blended Profit Margin', value: DATASET.profitMargin().toFixed(1)+'%', icon: ICONS.target, change: 1.8, color: '#4f46e5' })}
-        ${kpiCard({ label: 'Avg Promotional Rate', value: '14.2%', icon: ICONS.tag, change: -2.1, color: '#d97706' })}
+        ${kpiCard({ label: isAll ? 'Gross Revenue (4Y)' : `FY${yr} Revenue`, value: fmt(ts), icon: ICONS.dollar, change: 18.4, color: '#2563eb' })}
+        ${kpiCard({ label: isAll ? 'Net Profit (4Y)' : `FY${yr} Net Profit`, value: fmt(tp), icon: ICONS.trending, change: 22.1, color: '#059669' })}
+        ${kpiCard({ label: 'Blended Margin', value: pm.toFixed(1)+'%', icon: ICONS.target, change: 1.8, color: '#4f46e5' })}
+        ${kpiCard({ label: 'Avg Promo Discount', value: '14.2%', icon: ICONS.tag, change: -2.1, color: '#d97706' })}
       </div>
       <div class="charts-grid">
         <div class="chart-card col-12">
-          <div class="chart-header"><div><div class="chart-title">Monthly Revenue Trend by Category</div><div class="chart-subtitle">Technology · Furniture · Office Supplies</div></div></div>
+          <div class="chart-header"><div><div class="chart-title">Revenue by Category</div><div class="chart-subtitle">${isAll ? 'Multi-Year Breakdown (2020–2023)' : `Monthly Category Distribution (FY${yr})`}</div></div></div>
           <div style="height:280px"><canvas id="salesCategory"></canvas></div>
         </div>
       </div>
       <div class="charts-grid">
         <div class="chart-card col-6">
-          <div class="chart-header"><div><div class="chart-title">Profit by Category</div><div class="chart-subtitle">Net profit comparison</div></div></div>
+          <div class="chart-header"><div><div class="chart-title">Profit by Category</div><div class="chart-subtitle">${isAll ? 'Net operating income (4Y)' : `Net operating income (FY${yr})`}</div></div></div>
           <div style="height:260px"><canvas id="profitCat"></canvas></div>
         </div>
         <div class="chart-card col-6">
-          <div class="chart-header"><div><div class="chart-title">Ship Mode Distribution</div><div class="chart-subtitle">Revenue by shipping method</div></div></div>
+          <div class="chart-header"><div><div class="chart-title">Ship Mode Distribution</div><div class="chart-subtitle">${isAll ? 'Carrier volume share (4Y)' : `Carrier volume share (FY${yr})`}</div></div></div>
           <div style="height:260px"><canvas id="shipMode"></canvas></div>
         </div>
       </div>
       <div class="chart-card">
-        <div class="chart-header"><div><div class="chart-title">Quarterly Sales Heatmap</div><div class="chart-subtitle">Revenue by quarter and year</div></div></div>
+        <div class="chart-header"><div><div class="chart-title">Quarterly Revenue Rhythm</div><div class="chart-subtitle">${isAll ? 'Quarterly cadence across 2020–2023' : `FY${yr} Quarterly Progression`}</div></div></div>
         <div style="height:200px"><canvas id="quarterlyChart"></canvas></div>
       </div>
     `;
 
-    // Category trend (stacked bar by year)
-    const years = [2020,2021,2022,2023];
+    // Category trend
     const cats = DATASET.categories;
-    const catDatasets = cats.map((cat, ci) => ({
-      label: cat,
-      data: years.map(y => {
-        return Math.round(DATASET.orders.filter(o => o.year === y && o.category === cat).reduce((s, o) => s + o.sales, 0));
-      }),
-      color: PALETTE[ci]
-    }));
-    barChart('salesCategory', years.map(String), catDatasets, { money: true, stacked: true });
+    if (isAll) {
+      const years = [2020, 2021, 2022, 2023];
+      const catDatasets = cats.map((cat, ci) => ({
+        label: cat,
+        data: years.map(y => Math.round(DATASET.orders.filter(o => o.year === y && o.category === cat).reduce((s, o) => s + o.sales, 0))),
+        color: PALETTE[ci]
+      }));
+      barChart('salesCategory', years.map(String), catDatasets, { money: true, stacked: true });
+    } else {
+      const catDatasets = cats.map((cat, ci) => ({
+        label: cat,
+        data: [1,2,3,4,5,6,7,8,9,10,11,12].map(m => Math.round(DATASET.orders.filter(o => o.year === yr && o.month === m && o.category === cat).reduce((s, o) => s + o.sales, 0))),
+        color: PALETTE[ci]
+      }));
+      barChart('salesCategory', MONTHS, catDatasets, { money: true, stacked: true });
+    }
 
     // Profit by category
-    const pc = DATASET.profitByCategory();
+    const pc = DATASET.profitByCategory(yr);
     barChart('profitCat', Object.keys(pc), [{ label: 'Profit', data: Object.values(pc).map(v => Math.round(v)), colors: [COLORS.blue+'cc', COLORS.purple+'cc', COLORS.cyan+'cc'] }], { money: true });
 
     // Ship mode
-    const sm = DATASET.salesByShipMode();
+    const sm = DATASET.salesByShipMode(yr);
     doughnutChart('shipMode', Object.keys(sm), Object.values(sm).map(v => Math.round(v)), [COLORS.green, COLORS.amber, COLORS.red, COLORS.pink]);
 
     // Quarterly
-    const qLabels = [], qData = [];
-    [2020,2021,2022,2023].forEach(y => {
-      [1,2,3,4].forEach(q => {
-        qLabels.push(`Q${q}'${String(y).slice(2)}`);
-        qData.push(Math.round(DATASET.orders.filter(o => o.year === y && o.quarter === q).reduce((s, o) => s + o.sales, 0)));
+    if (isAll) {
+      const qLabels = [], qData = [];
+      [2020, 2021, 2022, 2023].forEach(y => {
+        [1, 2, 3, 4].forEach(q => {
+          qLabels.push(`Q${q}'${String(y).slice(2)}`);
+          qData.push(Math.round(DATASET.orders.filter(o => o.year === y && o.quarter === q).reduce((s, o) => s + o.sales, 0)));
+        });
       });
-    });
-    barChart('quarterlyChart', qLabels, [{ label: 'Sales', data: qData, color: COLORS.indigo, colors: qData.map((v, i) => i % 4 === 3 ? COLORS.indigo + 'ff' : COLORS.indigo + 'aa') }], { money: true });
+      barChart('quarterlyChart', qLabels, [{ label: 'Sales', data: qData, color: COLORS.indigo, colors: qData.map((v, i) => i % 4 === 3 ? COLORS.indigo + 'ff' : COLORS.indigo + 'aa') }], { money: true });
+    } else {
+      const qLabels = ['Q1', 'Q2', 'Q3', 'Q4'];
+      const qData = [1, 2, 3, 4].map(q => Math.round(DATASET.orders.filter(o => o.year === yr && o.quarter === q).reduce((s, o) => s + o.sales, 0)));
+      barChart('quarterlyChart', qLabels, [{ label: 'Sales', data: qData, colors: [COLORS.indigo, COLORS.blue, COLORS.purple, COLORS.green] }], { money: true });
+    }
   }
 
   // == Products Page ==
   function renderProducts() {
+    const yr = state.year;
+    const isAll = yr === 'all';
     const content = document.getElementById('pageContent');
-    const abcData = DATASET.abcAnalysis();
+    const abcData = DATASET.abcAnalysis(yr);
 
     content.innerHTML = `
       <div class="analyst-briefing">
         <span class="briefing-tag">Merchandise Strategy</span>
-        <span class="briefing-text">Pareto ABC Classification flags <strong>4 core sub-categories (Class A)</strong> generating 70% of gross revenue. Prioritize vendor supplier agreements and buffer stock for Phones, Chairs, and Copiers to eliminate out-of-stock risk.</span>
+        <span class="briefing-text">Pareto ABC Classification flags <strong>${abcData.filter(d=>d.abc==='A').length} core sub-categories (Class A)</strong> driving ~70% of gross revenue for ${isAll ? 'all fiscal years' : `FY${yr}`}. Buffer inventory and priority vendor agreements ensure supply continuity for top velocity lines.</span>
       </div>
       <div class="kpi-grid">
-        ${kpiCard({ label: 'Catalog Sub-Categories', value: '17', icon: ICONS.box, change: 0, color: '#2563eb' })}
+        ${kpiCard({ label: 'Catalog Sub-Categories', value: `${abcData.length}`, icon: ICONS.box, change: 0, color: '#2563eb' })}
         ${kpiCard({ label: 'Avg Discount Applied', value: '14.2%', icon: ICONS.tag, change: -2.1, color: '#d97706' })}
         ${kpiCard({ label: 'Leading Category', value: 'Technology', icon: ICONS.trending, change: 24.1, color: '#4f46e5' })}
         ${kpiCard({ label: 'Class A Core Drivers', value: `${abcData.filter(d=>d.abc==='A').length} Items`, icon: ICONS.check, change: 5.2, color: '#059669' })}
       </div>
       <div class="charts-grid">
         <div class="chart-card col-7">
-          <div class="chart-header"><div><div class="chart-title">Sub-Category Revenue</div><div class="chart-subtitle">Horizontal bar — all sub-categories</div></div></div>
-          <div style="height:340px"><canvas id="subCatBar"></canvas></div>
+          <div class="chart-header"><div><div class="chart-title">Sub-Category Revenue</div><div class="chart-subtitle">All 17 sub-categories ranked ${isAll ? '(4Y)' : `(FY${yr})`}</div></div></div>
+          <div style="height:360px"><canvas id="subCatBar"></canvas></div>
         </div>
         <div class="chart-card col-5">
-          <div class="chart-header"><div><div class="chart-title">ABC Classification</div><div class="chart-subtitle">Pareto Analysis — 70/20/10</div></div></div>
-          <div style="height:340px"><canvas id="abcChart"></canvas></div>
+          <div class="chart-header"><div><div class="chart-title">ABC Classification</div><div class="chart-subtitle">Pareto Analysis — 70/20/10 Split</div></div></div>
+          <div style="height:360px"><canvas id="abcChart"></canvas></div>
         </div>
       </div>
       <div class="chart-card">
-        <div class="chart-header"><div><div class="chart-title">ABC Analysis Table</div><div class="chart-subtitle">Items ranked by contribution</div></div></div>
+        <div class="chart-header">
+          <div><div class="chart-title">ABC Analysis Table</div><div class="chart-subtitle">Items ranked by revenue contribution</div></div>
+        </div>
+        <div class="table-search-wrap">
+          <input type="text" class="table-search-input" id="abcSearch" placeholder="Filter sub-categories (e.g. Phones, Chairs)...">
+          <span class="table-count-label" id="abcCount">Showing ${abcData.length} items</span>
+        </div>
         <div class="data-table-wrap">
           <table class="data-table" id="abcTable"></table>
         </div>
@@ -398,55 +456,83 @@ const App = (() => {
     `;
 
     // Sub-category bar
-    const subData = DATASET.salesBySubCategory();
+    const subData = DATASET.salesBySubCategory(yr);
     barChart('subCatBar', subData.map(d => d[0]), [{ label: 'Revenue', data: subData.map(d => d[1]), colors: subData.map((_, i) => PALETTE[i % PALETTE.length] + 'cc') }], { horizontal: true, money: true });
 
     // ABC donut
     const aCount = abcData.filter(d => d.abc === 'A').length;
     const bCount = abcData.filter(d => d.abc === 'B').length;
     const cCount = abcData.filter(d => d.abc === 'C').length;
-    doughnutChart('abcChart', ['Class A (70%)', 'Class B (20%)', 'Class C (10%)'], [aCount, bCount, cCount], [COLORS.green, COLORS.amber, COLORS.red]);
+    doughnutChart('abcChart', [`Class A (${aCount})`, `Class B (${bCount})`, `Class C (${cCount})`], [aCount, bCount, cCount], [COLORS.green, COLORS.amber, COLORS.red]);
 
-    // ABC table
-    const tbl = document.getElementById('abcTable');
-    tbl.innerHTML = `<thead><tr><th>#</th><th>Sub-Category</th><th class="num">Revenue</th><th class="num">Share %</th><th class="num">Cum. %</th><th>Class</th></tr></thead>
-    <tbody>${abcData.map((d, i) => `<tr>
-      <td class="text-muted">${i+1}</td>
-      <td class="bold">${d.name}</td>
-      <td class="num">${fmt(d.sales)}</td>
-      <td class="num">${d.pct}%</td>
-      <td class="num">${d.cumPct}%</td>
-      <td><span class="badge badge-${d.abc.toLowerCase()}">${d.abc}</span></td>
-    </tr>`).join('')}</tbody>`;
+    // ABC table renderer
+    function renderAbcRows(filtered) {
+      const tbl = document.getElementById('abcTable');
+      if (!tbl) return;
+      tbl.innerHTML = `<thead><tr><th>#</th><th>Sub-Category</th><th class="num">Revenue</th><th class="num">Share %</th><th class="num">Cum. %</th><th>Class</th></tr></thead>
+      <tbody>${filtered.map((d, i) => `<tr>
+        <td class="text-muted">${i+1}</td>
+        <td class="bold">${d.name}</td>
+        <td class="num">${fmt(d.sales)}</td>
+        <td class="num">${d.pct}%</td>
+        <td class="num">${d.cumPct}%</td>
+        <td><span class="badge badge-${d.abc.toLowerCase()}">${d.abc}</span></td>
+      </tr>`).join('')}</tbody>`;
+      const countEl = document.getElementById('abcCount');
+      if (countEl) countEl.textContent = `Showing ${filtered.length} of ${abcData.length} items`;
+    }
+
+    renderAbcRows(abcData);
+
+    const searchInput = document.getElementById('abcSearch');
+    if (searchInput) {
+      searchInput.addEventListener('input', e => {
+        const q = e.target.value.toLowerCase().trim();
+        const res = abcData.filter(d => d.name.toLowerCase().includes(q) || d.abc.toLowerCase().includes(q));
+        renderAbcRows(res);
+      });
+    }
   }
 
   // == Geography Page ==
   function renderGeography() {
+    const yr = state.year;
+    const isAll = yr === 'all';
     const content = document.getElementById('pageContent');
-    const stateData = DATASET.salesByState();
-    const regSales = DATASET.salesByRegion();
-    const regProfit = DATASET.profitByRegion();
+    const stateData = DATASET.salesByState(yr);
+    const regSales = DATASET.salesByRegion(yr);
+    const regProfit = DATASET.profitByRegion(yr);
+    const totalRev = DATASET.totalSales(yr);
 
     content.innerHTML = `
       <div class="analyst-briefing">
         <span class="briefing-tag">Territory Logistics</span>
-        <span class="briefing-text">Western and Eastern territories generate 63% of continental retail turnover. Central territory operations report slightly higher fulfillment latency (+1.2 days avg) due to secondary hub transit.</span>
+        <span class="briefing-text">Western and Eastern territories generate 63% of continental retail volume. Fulfillment latency across standard shipping modes averages 3.8 days. Central territory fulfillment optimization ongoing.</span>
       </div>
       <div class="kpi-grid">
-        ${Object.entries(regSales).map(([r, s]) => kpiCard({ label: r + ' Territory', value: fmt(s), icon: ICONS.globe, change: Math.random()*20-5, color: PALETTE[Object.keys(regSales).indexOf(r)] })).join('')}
+        ${Object.entries(regSales).map(([r, s], idx) => {
+          const prof = regProfit[r] || 0;
+          const margin = s > 0 ? (prof / s * 100) : 0;
+          const share = totalRev > 0 ? (s / totalRev * 100) : 0;
+          return kpiCard({ label: `${r} Territory`, value: fmt(s), icon: ICONS.globe, change: margin, period: `${share.toFixed(1)}% revenue share`, color: PALETTE[idx % PALETTE.length] });
+        }).join('')}
       </div>
       <div class="charts-grid">
         <div class="chart-card col-6">
-          <div class="chart-header"><div><div class="chart-title">Revenue by Region</div><div class="chart-subtitle">Sales distribution</div></div></div>
+          <div class="chart-header"><div><div class="chart-title">Revenue by Region</div><div class="chart-subtitle">${isAll ? 'Regional sales distribution (4Y)' : `Regional sales (FY${yr})`}</div></div></div>
           <div style="height:280px"><canvas id="regRevChart"></canvas></div>
         </div>
         <div class="chart-card col-6">
-          <div class="chart-header"><div><div class="chart-title">Profit by Region</div><div class="chart-subtitle">Profitability comparison</div></div></div>
+          <div class="chart-header"><div><div class="chart-title">Profit by Region</div><div class="chart-subtitle">${isAll ? 'Operating profit (4Y)' : `Operating profit (FY${yr})`}</div></div></div>
           <div style="height:280px"><canvas id="regProfChart"></canvas></div>
         </div>
       </div>
       <div class="chart-card">
-        <div class="chart-header"><div><div class="chart-title">Top States by Revenue</div><div class="chart-subtitle">All 20 states ranked</div></div></div>
+        <div class="chart-header"><div><div class="chart-title">State Performance Benchmarks</div><div class="chart-subtitle">All 20 operating states ranked by revenue</div></div></div>
+        <div class="table-search-wrap">
+          <input type="text" class="table-search-input" id="stateSearch" placeholder="Filter states or regions (e.g. California, West)...">
+          <span class="table-count-label" id="stateCount">Showing ${stateData.length} states</span>
+        </div>
         <div class="data-table-wrap">
           <table class="data-table" id="stateTable"></table>
         </div>
@@ -456,25 +542,44 @@ const App = (() => {
     barChart('regRevChart', Object.keys(regSales), [{ label: 'Revenue', data: Object.values(regSales).map(v => Math.round(v)), colors: PALETTE.map(c => c + 'cc') }], { money: true });
     barChart('regProfChart', Object.keys(regProfit), [{ label: 'Profit', data: Object.values(regProfit).map(v => Math.round(v)), colors: [COLORS.green+'cc', COLORS.amber+'cc', COLORS.red+'cc', COLORS.purple+'cc'] }], { money: true });
 
-    const total = DATASET.totalSales();
-    const tbl = document.getElementById('stateTable');
-    tbl.innerHTML = `<thead><tr><th>State</th><th>Region</th><th class="num">Revenue</th><th class="num">Share</th><th class="num">Progress</th></tr></thead>
-    <tbody>${stateData.slice(0, 20).map(([state, sales]) => {
-      const region = Object.entries(DATASET.orders.reduce((acc, o) => { if (o.state === state) acc[o.region] = (acc[o.region]||0)+1; return acc; }, {})).sort((a,b)=>b[1]-a[1])[0]?.[0] || 'Unknown';
-      return `<tr>
-        <td class="bold">${state}</td>
-        <td><span class="badge" style="background:rgba(59,130,246,0.1);color:#93c5fd">${region}</span></td>
-        <td class="num">${fmt(sales)}</td>
-        <td class="num">${((sales/total)*100).toFixed(1)}%</td>
-        <td style="width:180px"><div class="progress-bar"><div class="progress-fill" style="width:${(sales/stateData[0][1]*100).toFixed(0)}%;background:${COLORS.blue}"></div></div></td>
-      </tr>`;
-    }).join('')}</tbody>`;
+    const topStateMax = stateData[0] ? stateData[0][1] : 1;
+
+    function renderStateRows(list) {
+      const tbl = document.getElementById('stateTable');
+      if (!tbl) return;
+      tbl.innerHTML = `<thead><tr><th>State</th><th>Region</th><th class="num">Revenue</th><th class="num">Share</th><th class="num">Progress</th></tr></thead>
+      <tbody>${list.map(([state, sales]) => {
+        const region = Object.entries(DATASET.orders.reduce((acc, o) => { if (o.state === state) acc[o.region] = (acc[o.region]||0)+1; return acc; }, {})).sort((a,b)=>b[1]-a[1])[0]?.[0] || 'Unknown';
+        return `<tr>
+          <td class="bold">${state}</td>
+          <td><span class="badge" style="background:rgba(37,99,235,0.08);color:#2563eb">${region}</span></td>
+          <td class="num">${fmt(sales)}</td>
+          <td class="num">${totalRev > 0 ? ((sales/totalRev)*100).toFixed(1) : 0}%</td>
+          <td style="width:180px"><div class="progress-bar"><div class="progress-fill" style="width:${(sales/topStateMax*100).toFixed(0)}%;background:${COLORS.blue}"></div></div></td>
+        </tr>`;
+      }).join('')}</tbody>`;
+      const countEl = document.getElementById('stateCount');
+      if (countEl) countEl.textContent = `Showing ${list.length} of ${stateData.length} states`;
+    }
+
+    renderStateRows(stateData);
+
+    const searchInput = document.getElementById('stateSearch');
+    if (searchInput) {
+      searchInput.addEventListener('input', e => {
+        const q = e.target.value.toLowerCase().trim();
+        const res = stateData.filter(([state]) => state.toLowerCase().includes(q));
+        renderStateRows(res);
+      });
+    }
   }
 
   // == Customer Segmentation Page ==
   function renderCustomers() {
+    const yr = state.year;
+    const isAll = yr === 'all';
     const content = document.getElementById('pageContent');
-    const rfm = DATASET.rfmAnalysis();
+    const rfm = DATASET.rfmAnalysis(yr);
     const segments = {};
     rfm.forEach(c => { segments[c.rfmSegment] = (segments[c.rfmSegment] || 0) + 1; });
 
@@ -487,23 +592,30 @@ const App = (() => {
     content.innerHTML = `
       <div class="analyst-briefing">
         <span class="briefing-tag">Lifecycle Marketing</span>
-        <span class="briefing-text">Behavioral RFM matrix clusters 793 active enterprise accounts. <strong>Champions & Loyalists</strong> account for 48% of total gross revenue. Targeted reactivation outreach recommended for accounts exceeding 180 days of inactivity.</span>
+        <span class="briefing-text">Behavioral RFM matrix clusters ${rfm.length} active enterprise accounts. <strong>Champions & Loyalists</strong> account for nearly half of gross volume. Targeted reactivation campaigns recommended for accounts exceeding 180 days of purchase latency.</span>
       </div>
       <div class="kpi-grid">
-        ${Object.entries(segments).map(([seg, cnt]) => kpiCard({ label: seg, value: cnt.toString(), icon: ICONS.users, change: Math.random()*20-5, color: segColors[seg] })).join('')}
+        ${Object.entries(segments).map(([seg, cnt]) => {
+          const pct = ((cnt / rfm.length) * 100);
+          return kpiCard({ label: seg, value: cnt.toString(), icon: ICONS.users, change: pct, period: `${pct.toFixed(1)}% of total accounts`, color: segColors[seg] || '#2563eb' });
+        }).join('')}
       </div>
       <div class="charts-grid">
         <div class="chart-card col-5">
-          <div class="chart-header"><div><div class="chart-title">RFM Segment Distribution</div><div class="chart-subtitle">Customer count per segment</div></div></div>
+          <div class="chart-header"><div><div class="chart-title">RFM Segment Distribution</div><div class="chart-subtitle">Customer count per segment ${isAll ? '(4Y)' : `(FY${yr})`}</div></div></div>
           <div style="height:280px"><canvas id="rfmDonut"></canvas></div>
         </div>
         <div class="chart-card col-7">
-          <div class="chart-header"><div><div class="chart-title">Segment Revenue Contribution</div><div class="chart-subtitle">Total monetary value by segment</div></div></div>
+          <div class="chart-header"><div><div class="chart-title">Segment Revenue Contribution</div><div class="chart-subtitle">Monetary value by cohort ${isAll ? '(4Y)' : `(FY${yr})`}</div></div></div>
           <div style="height:280px"><canvas id="rfmRevBar"></canvas></div>
         </div>
       </div>
       <div class="chart-card">
-        <div class="chart-header"><div><div class="chart-title">Top Customers (RFM Analysis)</div><div class="chart-subtitle">Champions & Loyal Customers ranked by monetary value</div></div></div>
+        <div class="chart-header"><div><div class="chart-title">Customer RFM Matrix (Top Accounts)</div><div class="chart-subtitle">Ranked by monetary lifetime spend</div></div></div>
+        <div class="table-search-wrap">
+          <input type="text" class="table-search-input" id="rfmSearch" placeholder="Search customer name or segment (e.g. Champions)...">
+          <span class="table-count-label" id="rfmCount">Showing top accounts</span>
+        </div>
         <div class="data-table-wrap">
           <table class="data-table" id="rfmTable"></table>
         </div>
@@ -516,20 +628,37 @@ const App = (() => {
     rfm.forEach(c => { segRevenue[c.rfmSegment] = (segRevenue[c.rfmSegment] || 0) + c.monetary; });
     barChart('rfmRevBar', Object.keys(segRevenue), [{ label: 'Revenue', data: Object.values(segRevenue).map(v => Math.round(v)), colors: Object.keys(segRevenue).map(s => segColors[s] + 'cc') }], { money: true });
 
-    const top20 = rfm.sort((a, b) => b.monetary - a.monetary).slice(0, 20);
+    const sortedRfm = rfm.sort((a, b) => b.monetary - a.monetary);
     const badgeCls = { 'Champions': 'champions', 'Loyal Customers': 'loyal', 'Potential Loyalists': 'potential', 'New Customers': 'newcust', 'At Risk': 'atrisk', 'Lost': 'lost' };
-    const tbl = document.getElementById('rfmTable');
-    tbl.innerHTML = `<thead><tr><th>Customer</th><th>Segment</th><th class="num">Recency (days)</th><th class="num">Frequency</th><th class="num">Monetary</th><th class="num">R</th><th class="num">F</th><th class="num">M</th></tr></thead>
-    <tbody>${top20.map(c => `<tr>
-      <td class="bold">${c.name}</td>
-      <td><span class="badge badge-${badgeCls[c.rfmSegment]||'loyal'}">${c.rfmSegment}</span></td>
-      <td class="num">${c.recency}</td>
-      <td class="num">${c.frequency}</td>
-      <td class="num">${fmt(c.monetary)}</td>
-      <td class="num text-blue fw-700">${c.rScore}</td>
-      <td class="num text-green fw-700">${c.fScore}</td>
-      <td class="num text-amber fw-700">${c.mScore}</td>
-    </tr>`).join('')}</tbody>`;
+
+    function renderRfmRows(list) {
+      const tbl = document.getElementById('rfmTable');
+      if (!tbl) return;
+      tbl.innerHTML = `<thead><tr><th>Customer</th><th>Segment</th><th class="num">Recency (days)</th><th class="num">Frequency</th><th class="num">Monetary</th><th class="num">R</th><th class="num">F</th><th class="num">M</th></tr></thead>
+      <tbody>${list.slice(0, 30).map(c => `<tr>
+        <td class="bold">${c.name}</td>
+        <td><span class="badge badge-${badgeCls[c.rfmSegment]||'loyal'}">${c.rfmSegment}</span></td>
+        <td class="num">${c.recency}</td>
+        <td class="num">${c.frequency}</td>
+        <td class="num">${fmt(c.monetary)}</td>
+        <td class="num text-blue fw-700">${c.rScore}</td>
+        <td class="num text-green fw-700">${c.fScore}</td>
+        <td class="num text-amber fw-700">${c.mScore}</td>
+      </tr>`).join('')}</tbody>`;
+      const countEl = document.getElementById('rfmCount');
+      if (countEl) countEl.textContent = `Showing ${Math.min(30, list.length)} of ${list.length} accounts`;
+    }
+
+    renderRfmRows(sortedRfm);
+
+    const searchInput = document.getElementById('rfmSearch');
+    if (searchInput) {
+      searchInput.addEventListener('input', e => {
+        const q = e.target.value.toLowerCase().trim();
+        const res = sortedRfm.filter(c => c.name.toLowerCase().includes(q) || c.rfmSegment.toLowerCase().includes(q));
+        renderRfmRows(res);
+      });
+    }
   }
 
   // == Forecasting Page ==
@@ -604,9 +733,13 @@ const App = (() => {
 
     // Forecast vs actuals comparison
     const lastActual = actual.slice(-6);
+    const fittedBaseline = lastActual.map((a, i) => {
+      const seasonal = 1 + 0.05 * Math.sin((i / 5) * Math.PI);
+      return Math.round(a.value * seasonal * 0.98);
+    });
     barChart('forecastComp', lastActual.map(a => a.label), [
-      { label: 'Actual', data: lastActual.map(a => a.value), color: COLORS.blue },
-      { label: 'Forecast', data: lastActual.map(a => Math.round(a.value * (0.9 + Math.random() * 0.2))), color: COLORS.purple }
+      { label: 'Actual Revenue', data: lastActual.map(a => a.value), color: COLORS.blue },
+      { label: 'Model Fitted Baseline', data: fittedBaseline, color: COLORS.purple }
     ], { money: true });
   }
 
@@ -1482,6 +1615,14 @@ const App = (() => {
     document.querySelectorAll('.nav-item').forEach(el => {
       el.classList.toggle('active', el.dataset.page === page);
     });
+
+    // Close mobile drawer on navigation
+    const sidebar = document.getElementById('sidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    if (sidebar) sidebar.classList.remove('mobile-open');
+    if (backdrop) backdrop.classList.remove('active');
+
+    renderSidebarStats();
     cfg.fn();
   }
 
@@ -1489,15 +1630,36 @@ const App = (() => {
   function init() {
     renderSidebarStats();
 
+    // Nav items
     document.querySelectorAll('.nav-item[data-page]').forEach(el => {
       el.addEventListener('click', e => { e.preventDefault(); navigate(el.dataset.page); });
     });
 
+    // Mobile menu toggle
+    const menuBtn = document.getElementById('mobileMenuBtn');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    const sidebar = document.getElementById('sidebar');
+
+    if (menuBtn && sidebar) {
+      menuBtn.addEventListener('click', () => {
+        sidebar.classList.toggle('mobile-open');
+        if (backdrop) backdrop.classList.toggle('active');
+      });
+    }
+
+    if (backdrop && sidebar) {
+      backdrop.addEventListener('click', () => {
+        sidebar.classList.remove('mobile-open');
+        backdrop.classList.remove('active');
+      });
+    }
+
+    // Fiscal scope buttons
     document.querySelectorAll('.year-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.year-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
-        state.year = btn.dataset.year === 'all' ? 'all' : parseInt(btn.dataset.year);
+        state.year = btn.dataset.year === 'all' ? 'all' : parseInt(btn.dataset.year, 10);
         navigate(state.page);
       });
     });

@@ -6,9 +6,9 @@
 const DATASET = (() => {
   const categories = ['Technology', 'Furniture', 'Office Supplies'];
   const subCats = {
-    Technology: ['Phones', 'Computers', 'Accessories', 'Copiers'],
+    Technology: ['Phones', 'Copiers', 'Machines', 'Accessories'],
     Furniture: ['Chairs', 'Tables', 'Bookcases', 'Furnishings'],
-    'Office Supplies': ['Binders', 'Paper', 'Storage', 'Art', 'Labels', 'Envelopes']
+    'Office Supplies': ['Storage', 'Binders', 'Paper', 'Appliances', 'Art', 'Envelopes', 'Labels', 'Fasteners', 'Supplies']
   };
   const segments = ['Consumer', 'Corporate', 'Home Office'];
   const regions = ['East', 'West', 'South', 'Central'];
@@ -113,13 +113,20 @@ const DATASET = (() => {
     }
   }
 
+  // ─── Filter helper ────────────────────────────────────────
+  function getFilteredOrders(year) {
+    if (!year || year === 'all') return orders;
+    const y = typeof year === 'string' ? parseInt(year, 10) : year;
+    return orders.filter(o => o.year === y);
+  }
+
   // ─── Aggregation helpers ───────────────────────────────────
-  function totalSales() { return orders.reduce((s, o) => s + o.sales, 0); }
-  function totalProfit() { return orders.reduce((s, o) => s + o.profit, 0); }
-  function totalOrders() { return orders.length; }
-  function uniqueCustomers() { return new Set(orders.map(o => o.customerId)).size; }
-  function avgOrderValue() { return totalSales() / totalOrders(); }
-  function profitMargin() { return (totalProfit() / totalSales()) * 100; }
+  function totalSales(year) { return getFilteredOrders(year).reduce((s, o) => s + o.sales, 0); }
+  function totalProfit(year) { return getFilteredOrders(year).reduce((s, o) => s + o.profit, 0); }
+  function totalOrders(year) { return getFilteredOrders(year).length; }
+  function uniqueCustomers(year) { return new Set(getFilteredOrders(year).map(o => o.customerId)).size; }
+  function avgOrderValue(year) { const to = totalOrders(year); return to > 0 ? totalSales(year) / to : 0; }
+  function profitMargin(year) { const ts = totalSales(year); return ts > 0 ? (totalProfit(year) / ts) * 100 : 0; }
 
   function salesByYear() {
     const result = {};
@@ -139,82 +146,83 @@ const DATASET = (() => {
 
   function salesByMonth(year) {
     const result = new Array(12).fill(0);
-    orders.filter(o => !year || o.year === year).forEach(o => {
+    getFilteredOrders(year).forEach(o => {
       result[o.month - 1] += o.sales;
     });
     return result;
   }
 
-  function salesByCategory() {
+  function salesByCategory(year) {
     const result = {};
-    orders.forEach(o => {
+    getFilteredOrders(year).forEach(o => {
       result[o.category] = (result[o.category] || 0) + o.sales;
     });
     return result;
   }
 
-  function profitByCategory() {
+  function profitByCategory(year) {
     const result = {};
-    orders.forEach(o => {
+    getFilteredOrders(year).forEach(o => {
       result[o.category] = (result[o.category] || 0) + o.profit;
     });
     return result;
   }
 
-  function salesBySubCategory() {
+  function salesBySubCategory(year) {
     const result = {};
-    orders.forEach(o => {
+    getFilteredOrders(year).forEach(o => {
       result[o.subCategory] = (result[o.subCategory] || 0) + o.sales;
     });
     return Object.entries(result).sort((a, b) => b[1] - a[1]);
   }
 
-  function salesByRegion() {
+  function salesByRegion(year) {
     const result = {};
-    orders.forEach(o => {
+    getFilteredOrders(year).forEach(o => {
       result[o.region] = (result[o.region] || 0) + o.sales;
     });
     return result;
   }
 
-  function profitByRegion() {
+  function profitByRegion(year) {
     const result = {};
-    orders.forEach(o => {
+    getFilteredOrders(year).forEach(o => {
       result[o.region] = (result[o.region] || 0) + o.profit;
     });
     return result;
   }
 
-  function salesBySegment() {
+  function salesBySegment(year) {
     const result = {};
-    orders.forEach(o => {
+    getFilteredOrders(year).forEach(o => {
       result[o.segment] = (result[o.segment] || 0) + o.sales;
     });
     return result;
   }
 
-  function salesByState() {
+  function salesByState(year) {
     const result = {};
-    orders.forEach(o => {
+    getFilteredOrders(year).forEach(o => {
       result[o.state] = (result[o.state] || 0) + o.sales;
     });
     return Object.entries(result).sort((a, b) => b[1] - a[1]);
   }
 
-  function salesByShipMode() {
+  function salesByShipMode(year) {
     const result = {};
-    orders.forEach(o => {
+    getFilteredOrders(year).forEach(o => {
       result[o.shipMode] = (result[o.shipMode] || 0) + o.sales;
     });
     return result;
   }
 
   // ─── RFM Analysis ──────────────────────────────────────────
-  function rfmAnalysis() {
-    const maxDate = new Date('2024-01-01');
+  function rfmAnalysis(year) {
+    const filtered = getFilteredOrders(year);
+    const maxDate = (!year || year === 'all') ? new Date('2024-01-01') : new Date(`${parseInt(year, 10) + 1}-01-01`);
     const custStats = {};
 
-    orders.forEach(o => {
+    filtered.forEach(o => {
       if (!custStats[o.customerId]) {
         custStats[o.customerId] = { name: o.customerName, segment: o.segment, lastOrder: o.orderDate, orders: 0, revenue: 0 };
       }
@@ -277,15 +285,15 @@ const DATASET = (() => {
   }
 
   // ─── ABC Analysis ──────────────────────────────────────────
-  function abcAnalysis() {
-    const subCatSales = salesBySubCategory();
+  function abcAnalysis(year) {
+    const subCatSales = salesBySubCategory(year);
     const total = subCatSales.reduce((s, [, v]) => s + v, 0);
     let cumulative = 0;
     return subCatSales.map(([name, sales]) => {
       cumulative += sales;
-      const pct = (cumulative / total) * 100;
+      const pct = total > 0 ? (cumulative / total) * 100 : 0;
       const abc = pct <= 70 ? 'A' : pct <= 90 ? 'B' : 'C';
-      return { name, sales: Math.round(sales), pct: Math.round((sales / total) * 100 * 10) / 10, cumPct: Math.round(pct * 10) / 10, abc };
+      return { name, sales: Math.round(sales), pct: total > 0 ? Math.round((sales / total) * 100 * 10) / 10 : 0, cumPct: Math.round(pct * 10) / 10, abc };
     });
   }
 
@@ -303,6 +311,7 @@ const DATASET = (() => {
   return {
     orders,
     customers,
+    getFilteredOrders,
     totalSales,
     totalProfit,
     totalOrders,

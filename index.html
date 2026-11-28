@@ -33,6 +33,9 @@
       </a>
     </div>
 
+    <!-- Live Scope Stats Widget -->
+    <div class="sidebar-stats-card" id="sidebarStats"></div>
+
     <div class="sidebar-nav">
       <div class="nav-section-title">Operations</div>
       <a class="nav-item active" data-page="dashboard" href="#">
@@ -104,11 +107,20 @@
     </div>
   </aside>
 
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
   <!-- ─── MAIN CONTENT ─────────────────────────────────── -->
   <main class="main-content">
     <!-- Top Header -->
     <header class="top-header">
       <div class="header-left">
+        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle Navigation">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
         <div>
           <h1 class="page-title" id="pageTitle">Executive Overview</h1>
           <p class="page-subtitle" id="pageSubtitle">North America Omnichannel Retail • Corporate Performance Division</p>
